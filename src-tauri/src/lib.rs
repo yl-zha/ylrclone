@@ -565,6 +565,16 @@ fn setup_app(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     spawn_auto_mount(handle.clone());
     spawn_watchdog(handle.clone());
 
+    // 窗口在 tauri.conf.json 里就是 visible:false 建的，这里不主动显示：
+    // 每次启动都直接驻留托盘，不打扰用户。
+    // 想看界面：点托盘图标，或在托盘程序还开着时再运行一次 exe。
+    logfile::info("启动后直接驻留托盘");
+
+    // 老版本的自启项带了个没用的 --hidden 参数，顺手清掉
+    if autostart::strip_legacy_hidden_flag(&handle) {
+        logfile::info("已清理自启项里的旧参数");
+    }
+
     logfile::info("ylrclone 启动完成");
     Ok(())
 }

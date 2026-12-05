@@ -1,7 +1,7 @@
 {
   "name": "ylrclone",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "description": "A tiny tray app that mounts WebDAV remotes as local drives via rclone",
   "license": "GPL-3.0-only",

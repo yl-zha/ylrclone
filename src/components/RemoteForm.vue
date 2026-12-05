@@ -80,26 +80,28 @@ function submit() {
 
 <template>
   <div class="card form">
-    <div class="form-title">
-      <span>{{ isNew ? '新建 WebDAV 挂载' : `编辑 ${form.name}` }}</span>
-      <span class="spacer" style="flex: 1" />
-    </div>
+    <div class="form-title">{{ isNew ? '新建挂载' : `编辑 ${form.name}` }}</div>
 
     <div class="field">
-      <label>名称（rclone remote 名）</label>
+      <label>名称</label>
       <input
         v-model="form.name"
         class="input"
         :disabled="!isNew"
-        placeholder="例如 115dav"
+        placeholder="例如 fnos"
         spellcheck="false"
       />
-      <span v-if="isNew" class="hint">只用字母、数字、下划线、短横线；挂载后它也是 rclone.conf 里的段名。</span>
+      <span v-if="isNew" class="hint">rclone remote 名，建议只用字母、数字和 _ - .</span>
     </div>
 
     <div class="field">
       <label>WebDAV 地址</label>
-      <input v-model="form.url" class="input" spellcheck="false" placeholder="http://127.0.0.1:5244/dav" />
+      <input
+        v-model="form.url"
+        class="input"
+        spellcheck="false"
+        placeholder="http://127.0.0.1:5244/dav"
+      />
     </div>
 
     <div class="row">
@@ -114,22 +116,20 @@ function submit() {
           class="input"
           type="password"
           autocomplete="new-password"
-          :placeholder="isNew ? '保存时用 rclone obscure 加密' : '留空表示不修改'"
+          :placeholder="isNew ? '保存时加密' : '留空不改'"
         />
       </div>
     </div>
 
     <div class="field">
       <label>挂载点</label>
-      <div class="row">
-        <input
-          v-model="form.mountPoint"
-          class="input"
-          spellcheck="false"
-          :placeholder="platform === 'windows' ? 'X: 或 D:\\Mount\\dav' : '/mnt/remote'"
-        />
-      </div>
-      <div v-if="platform === 'windows'" class="remote-actions" style="margin-top: 2px">
+      <input
+        v-model="form.mountPoint"
+        class="input"
+        spellcheck="false"
+        :placeholder="platform === 'windows' ? 'X: 或 D:\\Mount\\dav' : '/mnt/remote'"
+      />
+      <div v-if="platform === 'windows'" class="drive-row">
         <button
           v-for="letter in ['X', 'Y', 'Z', 'M', 'N']"
           :key="letter"
@@ -139,46 +139,59 @@ function submit() {
         >
           {{ letter }}:
         </button>
-        <span class="hint">盘符不能被占用；目录挂载需目录已存在或用不存在的空路径。</span>
       </div>
-    </div>
-
-    <div class="field">
-      <label>远程子路径（可空）</label>
-      <input v-model="form.subPath" class="input" spellcheck="false" placeholder="留空挂载根目录，例如 sub/dir" />
-    </div>
-
-    <div class="field">
-      <label>WebDAV 类型（vendor）</label>
-      <select v-model="form.vendor" class="select">
-        <option value="">默认（other）</option>
-        <option value="other">other</option>
-        <option value="nextcloud">nextcloud</option>
-        <option value="owncloud">owncloud</option>
-        <option value="sharepoint">sharepoint</option>
-      </select>
+      <span class="hint">
+        {{ platform === 'windows'
+          ? '盘符必须空闲；也可以用目录挂载（目录不存在会自动创建）。'
+          : '目录不存在会自动创建。' }}
+      </span>
     </div>
 
     <label class="check">
       <input v-model="form.autoMount" type="checkbox" />
-      启动时自动挂载（配合托盘常驻）
+      开机自动挂载
     </label>
 
-    <label v-if="platform === 'windows'" class="check">
-      <input v-model="form.networkMode" type="checkbox" />
-      网络模式（--network-mode，用 \\server\\share 而不占盘符）
-    </label>
+    <details class="advanced">
+      <summary>高级选项</summary>
 
-    <div class="field">
-      <label>额外 rclone 参数（每行一个）</label>
-      <textarea
-        v-model="flagsText"
-        class="textarea"
-        spellcheck="false"
-        placeholder="--dir-cache-time=5m&#10;--buffer-size=32M&#10;--vfs-cache-max-size=10G"
-      />
-      <span class="hint">默认会补 --vfs-cache-mode=writes；想要只读可加 --read-only。</span>
-    </div>
+      <div class="field">
+        <label>远程子路径</label>
+        <input
+          v-model="form.subPath"
+          class="input"
+          spellcheck="false"
+          placeholder="留空挂根目录，例如 sub/dir"
+        />
+      </div>
+
+      <div class="field">
+        <label>WebDAV 类型（vendor）</label>
+        <select v-model="form.vendor" class="select">
+          <option value="">默认（other）</option>
+          <option value="other">other</option>
+          <option value="nextcloud">nextcloud</option>
+          <option value="owncloud">owncloud</option>
+          <option value="sharepoint">sharepoint</option>
+        </select>
+      </div>
+
+      <label v-if="platform === 'windows'" class="check">
+        <input v-model="form.networkMode" type="checkbox" />
+        网络模式（用 \\server\\share，不占盘符）
+      </label>
+
+      <div class="field">
+        <label>额外 rclone 参数（每行一个）</label>
+        <textarea
+          v-model="flagsText"
+          class="textarea"
+          spellcheck="false"
+          placeholder="--dir-cache-time=5m&#10;--buffer-size=32M&#10;--read-only"
+        />
+        <span class="hint">默认会补 --vfs-cache-mode=writes；只读挂载加一行 --read-only。</span>
+      </div>
+    </details>
 
     <div v-if="error" class="remote-error">{{ error }}</div>
 

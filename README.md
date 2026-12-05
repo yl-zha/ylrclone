@@ -14,13 +14,14 @@
 - 掉线/进程被杀自动重挂（最多连续 3 次，防死循环）
 - 崩了不怕：pid 落盘，下次启动认领还在跑的 rclone 进程
 - 托盘菜单直接挂载/卸载，关闭窗口只是缩到托盘
+- **每次启动都直接缩到托盘**，不弹窗口；点托盘图标（或在程序已运行时再启动一次）才打开界面
 - 开机自启（写当前用户 `HKCU\...\Run`，不要管理员权限）
 
 ## 安装
 
 1. 先装 WinFsp：<https://winfsp.dev/rel/>（一路下一步即可）
 2. 到 [Releases](../../releases) 下载 `ylrclone_x.y.z_x64-setup.exe` 安装
-3. 首次启动 → 新建 → 填 WebDAV 地址、账号密码、挂载点 → 保存 → 挂载
+3. 启动后程序直接缩到托盘，**点右下角托盘图标**打开窗口 → 新建 → 填 WebDAV 地址、账号密码、挂载点 → 保存 → 挂载
 
 程序自带 rclone（安装目录里的 `rclone.exe`），不需要单独装。
 
@@ -65,7 +66,7 @@ CI（`.github/workflows/build.yml`）在 windows-latest 上自动下 rclone、�
 ## 代码结构
 
 ```
-src/                      Vue 3 界面（列表 + 表单 + 日志抽屉）
+src/                      Vue 3 界面（挂载列表 + 表单 + 日志抽屉）
 src-tauri/src/
   mount.rs                拼 rclone 参数、挂载/卸载、挂载点探测
   process.rs              子进程托管：起停、pid 落盘、日志轮转、认领旧进程
@@ -75,6 +76,24 @@ src-tauri/src/
   tray.rs                 托盘菜单
   winfsp.rs               WinFsp 检测
   lib.rs                  命令注册、看门狗、自动挂载
+tools/
+  make-icons.py           从 assets/logo-source.png 生成整套图标（透明 PNG + 多分辨率 ICO）
+  show-icons.py           把 ICO 各尺寸解码拼图，方便肉眼核对
+  shot.sh                 无头 chromium 截图，改界面时本地核对用
+  mock.html               假 Tauri 运行时，浏览器里直接预览界面
+```
+
+换图标：把新图存成 `assets/logo-source.png`，然后
+
+```bash
+python3 tools/make-icons.py assets/logo-source.png src-tauri/icons
+```
+
+改界面时不用每次都编译打包：
+
+```bash
+npm run dev
+# 浏览器打开 http://localhost:1420/tools/mock.html 就能看到界面（假数据）
 ```
 
 ## 与 OpenList-Desktop 的关系

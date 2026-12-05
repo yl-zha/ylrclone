@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ylrclone</title>
+  </head>
+  <body>
+    <div id="app"></div>
+    <!--
+      本地预览用的假 Tauri 运行时：
+      在浏览器里直接把 __TAURI_INTERNALS__ 换成 mock，界面就能脱离后端跑起来，
+      方便改样式时不用每次都编译打包。
+      场景通过 ?scene= 参数切换。
+    -->
+    <script>
+      const scenes = {
+        empty: { remotes: [], statuses: [] },
+        list: {
+          remotes: [
+            {
+              name: 'fnos',
+              url: 'http://192.168.8.5:5244/dav',
+              vendor: 'other',
+              user: 'admin',
+              mountPoint: 'X:',
+              subPath: '',
+              extraFlags: [],
+              autoMount: true,
+              networkMode: false,
+            },
+            {
+              name: 'nas-photos',
+              url: 'https://photos.example.com/dav',
+              vendor: 'nextcloud',
+              user: 'photo',
+              mountPoint: 'Y:',
+              subPath: 'photos',
+              extraFlags: ['--dir-cache-time=5m'],
+              autoMount: false,
+              networkMode: false,
+            },
+            {
+              name: 'backup',
+              url: 'http://10.0.0.9:5005',
+              vendor: 'other',
+              user: 'root',
+              mountPoint: 'Z:',
+              subPath: 'backup',
+              extraFlags: [],
+              autoMount: false,
+              networkMode: false,
+            },
+          ],
+          statuses: [
+            { name: 'fnos', state: 'mounted', pid: 12345, mountPoint: 'X:' },
+            { name: 'nas-photos', state: 'error', pid: null, mountPoint: 'Y:', error: 'mount failed: directory already in use' },
+            { name: 'backup', state: 'unmounted', pid: null, mountPoint: 'Z:' },
+          ],
+        },
+      }
+
+      const scene = new URLSearchParams(location.search).get('scene') || 'list'
+      const data = scenes[scene] || scenes.list
+
+      const base = {
+        rcloneVersion: 'v1.72.1',
+        rclonePath: 'C:\\Program Files\\ylrclone\\rclone.exe',
+        rcloneFound: true,
+        winfspOk: true,
+        winfspRequired: true,
+        autostart: true,
+        autoRemount: true,
+        dataDir: 'C:\\Users\\ylzha\\AppData\\Roaming\\io.github.ylzha.ylrclone',
+        platform: 'windows',
+        ...data,
+      }
+
+      window.__TAURI_INTERNALS__ = {
+        invoke: async (cmd) => {
+          switch (cmd) {
+            case 'get_settings':
+              return base
+            case 'list_statuses':
+              return base.statuses
+            case 'read_log':
+              return '2024/01/01 00:00:00 INFO : rclone mount starting\n2024/01/01 00:00:01 INFO : Mounted on X:'
+            case 'open_data_dir':
+            case 'hide_window':
+              return null
+            default:
+              return null
+          }
+        },
+        transformCallback: (cb) => {
+          const id = Math.floor(Math.random() * 1e9)
+          window[`_${id}`] = cb
+          return id
+        },
+        convertFileSrc: (p) => p,
+        metadata: {},
+      }
+
+      // ?pick=名字 预选某个挂载项；?form=new 预打开新建表单
+      window.addEventListener('DOMContentLoaded', () => {
+        const params = new URLSearchParams(location.search)
+        const pick = params.get('pick')
+        const wantForm = params.get('form')
+        if (!pick && !wantForm) return
+        setTimeout(() => {
+          const rows = document.querySelectorAll('.remote-row')
+          for (const row of rows) {
+            if (pick && row.textContent.includes(pick)) {
+              row.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+              row.style.background = 'var(--brand-soft)'
+            }
+          }
+          if (wantForm === 'new') {
+            const btn = [...document.querySelectorAll('button')].find((b) =>
+              b.textContent.includes('新建挂载'),
+            )
+            btn?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+          }
+        }, 300)
+      })
+    </script>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
